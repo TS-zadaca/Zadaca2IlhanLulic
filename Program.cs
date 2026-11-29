@@ -4,9 +4,9 @@ namespace PametnaBiblioteka
 {
     class Program
     {
-        private static void Main(string[] args) => Pokreni(() => DateTime.Today);
+        private static void Main(string[] args) => Pokreni();
 
-        internal static void Pokreni(Func<DateTime> datumProvjere)
+        internal static void Pokreni()
         {
             KnjigaServis knjigaServis = new KnjigaServis();
             PosudbaServis posudbaServis = null!;
@@ -15,8 +15,7 @@ namespace PametnaBiblioteka
             );
 
             posudbaServis = new PosudbaServis(knjigaServis, korisnikServis);
-            var sanduce = new SanducePoruka();
-            var podsjetnici = new PodsjetnikServis(posudbaServis, knjigaServis, sanduce);
+            RezervacijaServis rezervacijaServis = new RezervacijaServis(knjigaServis, korisnikServis);
 
             bool radi = true;
 
@@ -30,8 +29,8 @@ namespace PametnaBiblioteka
                 Console.WriteLine("5. Posudi knjigu");
                 Console.WriteLine("6. Vrati knjigu");
                 Console.WriteLine("7. Historija posudbi korisnika");
-                Console.WriteLine("8. Posalji podsjetnike za rokove");
-                Console.WriteLine("9. Procitaj korisnicko sanduce");
+                Console.WriteLine("8. Rezervisi knjigu unaprijed");
+                Console.WriteLine("9. Pregled rezervacija korisnika");
                 Console.WriteLine("0. Izlaz");
                 Console.Write("Izbor: ");
                 string? izbor = Console.ReadLine();
@@ -87,11 +86,6 @@ namespace PametnaBiblioteka
                         case "5":
                             Console.Write("ID korisnika: ");
                             int posKorisnikId = int.Parse(Console.ReadLine() ?? "0");
-                            if (korisnikServis.PronadjiKorisnika(posKorisnikId) == null)
-                            {
-                                Console.WriteLine("Greska: Korisnik ne postoji.");
-                                break;
-                            }
                             Console.Write("ID knjige: ");
                             int posKnjigaId = int.Parse(Console.ReadLine() ?? "0");
                             posudbaServis.PosudiKnjigu(posKorisnikId, posKnjigaId);
@@ -103,6 +97,9 @@ namespace PametnaBiblioteka
                             Console.Write("ID knjige: ");
                             int vrKnjigaId = int.Parse(Console.ReadLine() ?? "0");
                             posudbaServis.VratiKnjigu(vrKorisnikId, vrKnjigaId);
+                            var sljedecaRez = rezervacijaServis.ObradiVracenuKnjigu(vrKnjigaId);
+                            if (sljedecaRez != null)
+                                Console.WriteLine($"Knjiga je dodijeljena korisniku #{sljedecaRez.KorisnikId} po rezervaciji #{sljedecaRez.Id}.");
                             break;
 
                         case "7":
@@ -112,23 +109,22 @@ namespace PametnaBiblioteka
                             break;
 
                         case "8":
-                            int poslano = podsjetnici.Posalji(datumProvjere());
-                            Console.WriteLine($"Poslano poruka: {poslano}");
+                            Console.Write("ID korisnika: ");
+                            int rezKorisnikId = int.Parse(Console.ReadLine() ?? "0");
+                            Console.Write("ID knjige: ");
+                            int rezKnjigaId = int.Parse(Console.ReadLine() ?? "0");
+                            var rez = rezervacijaServis.KreirajRezervaciju(rezKorisnikId, rezKnjigaId);
+                            Console.WriteLine($"Rezervacija #{rez.Id} uspjesno kreirana.");
                             break;
 
                         case "9":
                             Console.Write("ID korisnika: ");
-                            int idSanduceta = int.Parse(Console.ReadLine() ?? "0");
-                            if (korisnikServis.PronadjiKorisnika(idSanduceta) == null)
-                            {
-                                Console.WriteLine("Greska: Korisnik ne postoji.");
-                                break;
-                            }
-                            var poruke = sanduce.Procitaj(idSanduceta);
-                            if (poruke.Count == 0)
-                                Console.WriteLine("Sanduce je prazno.");
-                            foreach (var poruka in poruke)
-                                Console.WriteLine(poruka);
+                            int pregKorisnikId = int.Parse(Console.ReadLine() ?? "0");
+                            var listaRez = rezervacijaServis.DajRezervacijeKorisnika(pregKorisnikId);
+                            if (listaRez.Count == 0)
+                                Console.WriteLine("Korisnik nema rezervacija.");
+                            foreach (var r in listaRez)
+                                Console.WriteLine($"Rezervacija #{r.Id} | Knjiga: {r.KnjigaId} | Datum: {r.DatumRezervacije.ToShortDateString()} | Status: {r.Status}");
                             break;
 
                         case "0":
